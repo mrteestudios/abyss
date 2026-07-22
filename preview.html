@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ABYSS Mark II — Rated for the dark. (Preview)</title>
+<meta name="description" content="The ABYSS Mark II is a titanium dive watch rated to 3,000 meters. Descend with it — from sunlit turquoise to absolute black." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+<style id="abyss-css">
+  :root {
+    --bone: #E9EDEA;
+    --bone-dim: rgba(233, 237, 234, 0.62);
+    --bone-faint: rgba(233, 237, 234, 0.28);
+    --lume: #B8FF9E;
+    --lume-glow: rgba(184, 255, 158, 0.55);
+    --hair: rgba(233, 237, 234, 0.16);
+    --page-bg: #0E3A5C;
+    --serif: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: #000; margin: 0; padding: 0; }
+  body {
+    color: var(--bone);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  a { color: inherit; }
+
+  #abyss-root {
+    position: relative;
+    overflow-x: clip;
+  }
+
+  /* Notice banner for the standalone preview build */
+  #preview-note {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    background: rgba(4, 16, 28, 0.9);
+    border-bottom: 1px solid var(--hair);
+    color: var(--bone-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    padding: 8px 14px;
+    text-align: center;
+    pointer-events: none;
+  }
+  #preview-note b { color: var(--lume); }
+
+  /* Preloader */
+  #preloader {
+    position: fixed; inset: 0; z-index: 100;
+    background: #000;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 700ms ease;
+  }
+  #preloader.done { opacity: 0; pointer-events: none; }
+  .pl-inner { width: min(420px, 78vw); text-align: left; }
+  .pl-brand {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(38px, 5vw, 56px);
+    letter-spacing: 0.28em;
+    color: var(--bone);
+    margin-bottom: 28px;
+  }
+  .pl-bar {
+    height: 1px; width: 100%;
+    background: rgba(233,237,234,0.12);
+    overflow: hidden;
+  }
+  .pl-fill {
+    height: 100%; width: 0%;
+    background: var(--bone);
+    transition: width 120ms linear;
+  }
+  .pl-pct {
+    margin-top: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: var(--bone-dim);
+  }
+  .pl-caption {
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.24em;
+    color: var(--bone-faint);
+    text-transform: uppercase;
+  }
+
+  /* Pinned stage */
+  #stage {
+    position: fixed; inset: 0; z-index: 0;
+    background: #000;
+  }
+  #bg-tint {
+    position: absolute; inset: 0;
+    background: var(--page-bg);
+    z-index: 0;
+    transition: background 40ms linear;
+  }
+  /* Camera rig: the "lens" — film + in-water particles zoom/drift together
+     to simulate the camera moving closer and slowly orbiting the watch. */
+  #camera-rig {
+    position: absolute; inset: 0;
+    z-index: 1;
+    will-change: transform;
+    transform-origin: 50% 46%;
+  }
+  #film {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    filter: saturate(1.28) contrast(1.1) brightness(1.05);
+  }
+  #particles {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    mix-blend-mode: screen;
+    opacity: 0.85;
+  }
+  /* Atmospheric blue haze — reads as deep-water density rather than fog. */
+  #haze {
+    position: absolute; inset: 0; z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgba(10,40,70,0) 30%, rgba(4,18,34,0.6) 100%);
+    opacity: 0.08;
+    transition: opacity 60ms linear;
+  }
+  /* Faint volumetric light shafts from above, fading as depth increases. */
+  #volumetric-light {
+    position: absolute; inset: 0; z-index: 3;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 55% at 46% -8%, rgba(190,225,255,0.4), transparent 62%),
+      radial-gradient(ellipse 40% 60% at 62% -4%, rgba(190,225,255,0.22), transparent 55%);
+    mix-blend-mode: screen;
+    opacity: 0.22;
+    transition: opacity 60ms linear;
+  }
+  /* Lume-green dial glow — brightens gradually so the illuminated dial
+     becomes the focal point once ambient light fades. */
+  #dial-glow {
+    position: absolute; inset: 0; z-index: 4;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 46%, var(--lume-glow) 0%, rgba(184,255,158,0.12) 30%, transparent 60%);
+    mix-blend-mode: screen;
+    opacity: 0;
+    transition: opacity 80ms linear;
+  }
+  #film-dim {
+    position: absolute; inset: 0; z-index: 5;
+    pointer-events: none;
+    background: #04101c;
+    opacity: 0;
+    transition: opacity 40ms linear;
+  }
+  #vignette {
+    position: absolute; inset: 0; z-index: 6;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+  }
+
+  /* Fallback video (mobile / reduced motion) */
+  #fallback {
+    display: none;
+    position: fixed; inset: 0; z-index: 0;
+    background: #071B30;
+  }
+  #fallback video {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+
+  /* HUD depth meter */
+  .hud {
+    position: fixed;
+    top: 24px; right: 28px;
+    z-index: 20;
+    font-family: var(--mono);
+    color: var(--lume);
+    text-shadow: 0 0 12px var(--lume-glow);
+    text-align: right;
+    pointer-events: none;
+  }
+  .hud-label {
+    font-size: 10px;
+    letter-spacing: 0.32em;
+    color: var(--bone-dim);
+    text-shadow: none;
+    margin-bottom: 4px;
+  }
+  .hud-value {
+    font-size: clamp(28px, 3.4vw, 42px);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .hud-unit {
+    font-size: 0.5em;
+    color: var(--bone);
+    text-shadow: none;
+    letter-spacing: 0.24em;
+    margin-left: 4px;
+  }
+  .hud-tick {
+    margin-top: 8px;
+    width: 74px;
+    height: 1px;
+    background: var(--lume);
+    margin-left: auto;
+    box-shadow: 0 0 8px var(--lume-glow);
+  }
+
+  /* Chapters */
+  .chapter { position: relative; z-index: 2; }
+  .chapter-scroll { position: relative; height: 300vh; }
+  .chapter-scroll.tall { height: 500vh; }
+  .stick {
+    position: sticky; top: 0;
+    height: 100vh;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 6vw;
+  }
+
+  /* Hero copy */
+  .hero-copy {
+    text-align: center;
+    position: relative;
+    z-index: 3;
+    max-width: 1200px;
+  }
+  .overline {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.36em;
+    color: var(--bone-dim);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+  .lume-accent { color: var(--lume); text-shadow: 0 0 10px var(--lume-glow); }
+  .mega {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(96px, 22vw, 320px);
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+    color: var(--bone);
+    margin: 0;
+    text-shadow:
+      0 6px 60px rgba(0,0,0,0.85),
+      0 2px 20px rgba(0,0,0,0.6);
+    mix-blend-mode: screen;
+  }
+  .hero-sub {
+    margin-top: 22px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.32em;
+    color: var(--bone);
+    text-transform: uppercase;
+  }
+  .scroll-hint {
+    position: absolute;
+    bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 4;
+  }
+  .scroll-hint span {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    color: var(--bone-dim);
+    margin-bottom: 12px;
+  }
+  .scroll-line {
+    width: 1px; height: 44px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--bone-dim), transparent);
+  }
+
+  /* Descent callouts */
+  .callouts {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    height: 100vh;
+    pointer-events: none;
+  }
+  .callout {
+    position: absolute;
+    display: flex; align-items: center;
+    gap: 20px;
+    opacity: 0;
+    transition: none;
+  }
+  .callout .c-line {
+    width: 120px;
+    height: 1px;
+    background: var(--lume);
+    box-shadow: 0 0 8px var(--lume-glow);
+  }
+  .callout .c-inner {
+    color: var(--bone);
+  }
+  .callout .c-depth {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: var(--lume);
+    margin-bottom: 6px;
+    text-shadow: 0 0 8px var(--lume-glow);
+  }
+  .callout .c-title {
+    font-family: var(--serif);
+    font-size: clamp(28px, 3.4vw, 46px);
+    font-weight: 400;
+    letter-spacing: 0.005em;
+  }
+  .c-200 { top: 22vh; left: 8vw; }
+  .c-1000 { top: 44vh; right: 8vw; flex-direction: row-reverse; }
+  .c-3000 { top: 66vh; left: 12vw; }
+  .ticking {
+    position: absolute;
+    bottom: 12vh;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    display: flex; align-items: center; gap: 18px;
+    opacity: 0;
+  }
+  .ticking-line { width: 60px; height: 1px; background: var(--lume); box-shadow: 0 0 10px var(--lume-glow); }
+  .ticking-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.5em;
+    color: var(--lume);
+    text-shadow: 0 0 12px var(--lume-glow);
+  }
+
+  /* Lume chapter — text sits to one side so the illuminated dial,
+     centered in the frame, is never obstructed. */
+  .stick.lume-stick {
+    justify-content: flex-start;
+  }
+  .lume-copy {
+    max-width: 440px;
+    text-align: left;
+    padding: 32px 34px 32px 28px;
+    background: linear-gradient(100deg, rgba(2,8,16,0.65) 0%, rgba(2,8,16,0.38) 60%, rgba(2,8,16,0) 100%);
+    border-radius: 6px;
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 600ms ease, transform 600ms ease;
+  }
+  .lume-copy.in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .lume-copy.climax-fade {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  @media (max-width: 900px) {
+    .stick.lume-stick { justify-content: center; }
+    .lume-copy { text-align: center; max-width: 90vw; background: linear-gradient(180deg, rgba(2,8,16,0.6), rgba(2,8,16,0) 90%); }
+  }
+  .mega-2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(44px, 6.4vw, 96px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--bone);
+    margin: 12px 0 20px;
+    text-shadow: 0 4px 32px rgba(0,0,0,0.75);
+  }
+  .lume-body {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--bone);
+    max-width: 460px;
+    margin: 0 auto;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.9);
+  }
+
+  /* Specs */
+  .specs {
+    position: relative; z-index: 2;
+    background: #000;
+    padding: 160px 6vw 140px;
+  }
+  .specs-inner { max-width: 1200px; margin: 0 auto; }
+  .specs-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(36px, 4.6vw, 68px);
+    letter-spacing: -0.01em;
+    margin: 12px 0 64px;
+    color: var(--bone);
+    max-width: 720px;
+  }
+  .specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--hair);
+  }
+  @media (min-width: 900px) {
+    .specs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .spec-cell {
+    padding: 28px 24px 28px 0;
+    border-bottom: 1px solid var(--hair);
+    border-right: 1px solid var(--hair);
+  }
+  .spec-cell:last-child { border-right: 1px solid var(--hair); }
+  .spec-k {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.28em;
+    color: var(--bone-faint);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .spec-v {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.25;
+    color: var(--bone);
+  }
+
+  /* CTA */
+  .cta {
+    position: relative; z-index: 2;
+    background: #000;
+    padding: 120px 6vw 140px;
+    border-top: 1px solid var(--hair);
+  }
+  .cta-inner { max-width: 720px; margin: 0 auto; text-align: center; }
+  .cta-title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(40px, 5.4vw, 78px);
+    letter-spacing: -0.01em;
+    color: var(--bone);
+    margin: 14px 0 18px;
+  }
+  .cta-body {
+    color: var(--bone-dim);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 36px;
+  }
+  .cta-form {
+    display: flex;
+    gap: 8px;
+    max-width: 480px;
+    margin: 0 auto 18px;
+    border-bottom: 1px solid var(--bone-faint);
+    padding-bottom: 6px;
+  }
+  .cta-form input {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--bone);
+    font-family: var(--sans);
+    font-size: 15px;
+    padding: 10px 4px;
+  }
+  .cta-form input::placeholder { color: var(--bone-faint); }
+  .cta-form button {
+    background: transparent;
+    border: 0;
+    color: var(--lume);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 10px 6px;
+    text-shadow: 0 0 8px var(--lume-glow);
+  }
+  .cta-form button:disabled { color: var(--bone-dim); text-shadow: none; cursor: default; }
+  .cta-fine {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    color: var(--bone-faint);
+    text-transform: uppercase;
+  }
+
+  /* Footer */
+  .foot {
+    position: relative; z-index: 2;
+    background: #000;
+    padding: 40px 6vw 56px;
+    border-top: 1px solid var(--hair);
+  }
+  .foot-inner {
+    max-width: 1200px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 24px; flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    color: var(--bone-faint);
+    text-transform: uppercase;
+  }
+  .foot-credit a {
+    color: var(--bone);
+    text-decoration: none;
+    border-bottom: 1px solid var(--bone-faint);
+  }
+  .foot-credit a:hover { color: var(--lume); border-color: var(--lume); }
+</style>
+</head>
+<body>
+  <div id="preview-note">STANDALONE PREVIEW BUILD &middot; serve this folder locally (e.g. <b>npx serve .</b>) — do not open via file:// &middot; not wired into the real TanStack app</div>
+  <div id="abyss-root">
+    <!-- Preloader -->
+    <div id="preloader" aria-hidden="true">
+      <div class="pl-inner">
+        <div class="pl-brand">ABYSS</div>
+        <div class="pl-bar"><div class="pl-fill" id="pl-fill"></div></div>
+        <div class="pl-pct" id="pl-pct">0%</div>
+        <div class="pl-caption">Priming descent systems</div>
+      </div>
+    </div>
+
+    <!-- Pinned canvas layer for scroll-scrubbed frames -->
+    <div id="stage" aria-hidden="true">
+      <div id="bg-tint"></div>
+      <div id="camera-rig">
+        <canvas id="film"></canvas>
+        <canvas id="particles"></canvas>
+      </div>
+      <div id="haze"></div>
+      <div id="volumetric-light"></div>
+      <div id="dial-glow"></div>
+      <div id="film-dim"></div>
+      <div id="vignette"></div>
+    </div>
+
+    <!-- Fallback video layer for mobile / reduced motion -->
+    <div id="fallback" aria-hidden="true">
+      <video id="fb-video" playsinline muted loop autoplay preload="auto" poster="">
+        <source src="/videos/descent.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- HUD: depth meter -->
+    <div id="hud" class="hud">
+      <div class="hud-label">DEPTH</div>
+      <div class="hud-value"><span id="depth-value">0000</span><span class="hud-unit"> M</span></div>
+      <div class="hud-tick"></div>
+    </div>
+
+    <!-- Chapter 1 — HERO / THE DROP -->
+    <section class="chapter" data-chapter="drop">
+      <div class="chapter-scroll">
+        <div class="stick">
+          <div class="hero-copy">
+            <div class="overline">MARK II &middot; RATED FOR THE DARK</div>
+            <h1 class="mega">ABYSS</h1>
+            <div class="hero-sub">Titanium. 3,000 meters.</div>
+          </div>
+          <div class="scroll-hint">
+            <span>SCROLL TO DESCEND</span>
+            <div class="scroll-line"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 2 — THE DESCENT -->
+    <section class="chapter" data-chapter="descent">
+      <div class="chapter-scroll tall">
+        <div class="stick">
+          <div class="callouts">
+            <div class="callout c-200" id="c-200">
+              <div class="c-line"></div>
+              <div class="c-inner"><div class="c-depth">200 M</div><div class="c-title">Sunlight ends.</div></div>
+            </div>
+            <div class="callout c-1000" id="c-1000">
+              <div class="c-line"></div>
+              <div class="c-inner"><div class="c-depth">1,000 M</div><div class="c-title">Twilight zone.</div></div>
+            </div>
+            <div class="callout c-3000" id="c-3000">
+              <div class="c-line"></div>
+              <div class="c-inner"><div class="c-depth">3,000 M</div><div class="c-title">Midnight zone.</div></div>
+            </div>
+            <div class="ticking" id="c-ticking">
+              <div class="ticking-line"></div>
+              <div class="ticking-text">STILL TICKING.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 3 — THE LUME -->
+    <section class="chapter" data-chapter="lume">
+      <div class="chapter-scroll">
+        <div class="stick lume-stick">
+          <div class="lume-copy" id="lume-copy">
+            <div class="overline lume-accent">LUMEGRADE C-9</div>
+            <h2 class="mega-2">Ten hours of green.</h2>
+            <p class="lume-body">
+              Engineered to provide up to 10 hours of continuous
+              luminosity, ensuring exceptional readability long after
+              daylight disappears.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SPECS -->
+    <section id="specs" class="specs">
+      <div class="specs-inner">
+        <div class="overline">SPECIFICATION</div>
+        <h3 class="specs-title">Built for silence and pressure.</h3>
+        <div class="specs-grid">
+          <div class="spec-cell"><div class="spec-k">Case</div><div class="spec-v">Grade 5 titanium, brushed</div></div>
+          <div class="spec-cell"><div class="spec-k">Crystal</div><div class="spec-v">4.2 mm sapphire, AR-coated</div></div>
+          <div class="spec-cell"><div class="spec-k">Depth rating</div><div class="spec-v">3,000 m / 9,842 ft</div></div>
+          <div class="spec-cell"><div class="spec-k">Helium valve</div><div class="spec-v">Automatic, 6 o'clock</div></div>
+          <div class="spec-cell"><div class="spec-k">Movement</div><div class="spec-v">COSC chronometer, 70 h reserve</div></div>
+          <div class="spec-cell"><div class="spec-k">Lume</div><div class="spec-v">LumeGrade C-9, 10 h afterglow</div></div>
+          <div class="spec-cell"><div class="spec-k">Weight</div><div class="spec-v">128 g on bracelet</div></div>
+          <div class="spec-cell"><div class="spec-k">Warranty</div><div class="spec-v">Lifetime, transferable</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section id="cta" class="cta">
+      <div class="cta-inner">
+        <div class="overline">RESERVE</div>
+        <h3 class="cta-title">Reserve the Mark II</h3>
+        <p class="cta-body">First allocation opens to reservation-holders. No deposit. No spam.</p>
+        <form class="cta-form" id="cta-form">
+          <input type="email" required placeholder="you@depth.co" aria-label="Email" />
+          <button type="submit">Reserve</button>
+        </form>
+        <div class="cta-fine">Reservations are non-binding. Allocations sent in the order received. One per person.</div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <div class="foot-inner">
+        <div class="foot-brand">ABYSS &middot; MARK II</div>
+        <div class="foot-credit">
+          Designed by <a href="https://www.lighthousewebdesign.xyz" target="_blank" rel="noopener noreferrer">Lighthouse Web Design</a> 2025
+        </div>
+      </div>
+    </footer>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(function () {
+  var FRAMES_PER_CLIP = 150;
+  var CLIPS = [
+    { name: "drop" },
+    { name: "descent" },
+    { name: "lume" },
+  ];
+
+  function framePath(clip, i) {
+    return "/frames/" + clip + "/frame_" + String(i).padStart(4, "0") + ".jpg";
+  }
+
+  var ctaForm = document.getElementById("cta-form");
+  if (ctaForm) {
+    ctaForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var input = ctaForm.querySelector("input[type=email]");
+      if (input) { input.value = ""; input.blur(); }
+      var btn = ctaForm.querySelector("button");
+      if (btn) { btn.textContent = "Reserved."; btn.disabled = true; }
+    });
+  }
+
+  function mountFallback() {
+    var pre = document.getElementById("preloader");
+    var fb = document.getElementById("fallback");
+    var stage = document.getElementById("stage");
+    if (pre) pre.style.display = "none";
+    if (stage) stage.style.display = "none";
+    if (fb) fb.style.display = "block";
+    document.documentElement.style.setProperty("--page-bg", "linear-gradient(180deg,#071B30,#000)");
+    document.body.style.background = "var(--page-bg)";
+  }
+
+  function mountCinematic() {
+    var loadedImages = { drop: [], descent: [], lume: [] };
+    var total = CLIPS.length * FRAMES_PER_CLIP;
+    var loaded = 0;
+    var plFill = document.getElementById("pl-fill");
+    var plPct = document.getElementById("pl-pct");
+    var preloader = document.getElementById("preloader");
+
+    function bump() {
+      loaded += 1;
+      var pct = Math.round((loaded / total) * 100);
+      if (plFill) plFill.style.width = pct + "%";
+      if (plPct) plPct.textContent = pct + "%";
+      if (loaded === total) {
+        setTimeout(function () {
+          if (preloader) {
+            preloader.classList.add("done");
+            setTimeout(function () {
+              if (preloader) preloader.style.display = "none";
+            }, 900);
+          }
+          startScrub();
+        }, 150);
+      }
+    }
+
+    for (var ci = 0; ci < CLIPS.length; ci++) {
+      var c = CLIPS[ci];
+      for (var i = 1; i <= FRAMES_PER_CLIP; i++) {
+        var img = new Image();
+        img.decoding = "async";
+        img.onload = bump;
+        img.onerror = bump;
+        img.src = framePath(c.name, i);
+        loadedImages[c.name].push(img);
+      }
+    }
+
+    var rafId = 0;
+    var lenisInstance = null;
+
+    var canvas = document.getElementById("film");
+    var ctx = canvas ? canvas.getContext("2d", { alpha: false }) : null;
+    var bgTint = document.getElementById("bg-tint");
+    var filmDim = document.getElementById("film-dim");
+    var depthEl = document.getElementById("depth-value");
+    var cameraRig = document.getElementById("camera-rig");
+    var hazeEl = document.getElementById("haze");
+    var volumetricEl = document.getElementById("volumetric-light");
+    var dialGlowEl = document.getElementById("dial-glow");
+    var lumeCopyEl = document.getElementById("lume-copy");
+    var particlesCanvas = document.getElementById("particles");
+    var pctx = particlesCanvas ? particlesCanvas.getContext("2d") : null;
+
+    var PARTICLE_COUNT = 70;
+    var particles = [];
+    for (var pi = 0; pi < PARTICLE_COUNT; pi++) {
+      particles.push({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.6 + Math.random() * 1.8,
+        vx: (Math.random() - 0.5) * 0.02,
+        vy: 0.01 + Math.random() * 0.03,
+        alpha: 0.2 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    var callouts = [
+      { el: document.getElementById("c-200"), at: 0.2 },
+      { el: document.getElementById("c-1000"), at: 0.55 },
+      { el: document.getElementById("c-3000"), at: 0.88 },
+      { el: document.getElementById("c-ticking"), at: 0.94 },
+    ];
+
+    function resizeCanvas() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (canvas) {
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        canvas.style.width = window.innerWidth + "px";
+        canvas.style.height = window.innerHeight + "px";
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+        }
+      }
+      if (particlesCanvas) {
+        particlesCanvas.width = Math.floor(window.innerWidth * dpr);
+        particlesCanvas.height = Math.floor(window.innerHeight * dpr);
+        particlesCanvas.style.width = window.innerWidth + "px";
+        particlesCanvas.style.height = window.innerHeight + "px";
+      }
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+    function smoothstep(edge0, edge1, x) {
+      var t = clamp01((x - edge0) / (edge1 - edge0));
+      return t * t * (3 - 2 * t);
+    }
+
+    function drawParticles(depthP, lumeP, isLume) {
+      if (!pctx || !particlesCanvas) return;
+      var w = particlesCanvas.width;
+      var h = particlesCanvas.height;
+      pctx.clearRect(0, 0, w, h);
+      var t = performance.now() * 0.001;
+      for (var k = 0; k < particles.length; k++) {
+        var p = particles[k];
+        if (isLume) {
+          p.y -= p.vy * 1.8;
+          p.x += Math.sin(t * 0.6 + p.phase) * 0.0006;
+        } else {
+          p.y += p.vy * 0.5;
+          p.x += p.vx * 0.02 + Math.sin(t * 0.3 + p.phase) * 0.0003;
+        }
+        if (p.y < -0.02) p.y = 1.02;
+        if (p.y > 1.02) p.y = -0.02;
+        if (p.x < -0.02) p.x = 1.02;
+        if (p.x > 1.02) p.x = -0.02;
+
+        var brightness = isLume ? (0.35 + 0.5 * lumeP) : (0.15 + 0.45 * depthP);
+        var a = p.alpha * brightness * (0.7 + 0.3 * Math.sin(t + p.phase));
+        pctx.beginPath();
+        pctx.fillStyle = isLume
+          ? "rgba(200,255,220," + Math.max(0, a) + ")"
+          : "rgba(200,225,255," + Math.max(0, a) + ")";
+        var r = p.r * (w / 1600);
+        pctx.arc(p.x * w, p.y * h, Math.max(0.6, r), 0, Math.PI * 2);
+        pctx.fill();
+      }
+    }
+
+    var state = {
+      activeClip: "drop",
+      frameIdx: 0,
+      smoothProgress: 0,
+      targetProgress: 0,
+      depth: 0,
+      smoothDepth: 0,
+    };
+
+    function drawFrame() {
+      if (!ctx || !canvas) return;
+      var img = loadedImages[state.activeClip][state.frameIdx];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      var cw = canvas.width, ch = canvas.height;
+      var iw = img.naturalWidth, ih = img.naturalHeight;
+      var scale = Math.max(cw / iw, ch / ih);
+      var dw = iw * scale, dh = ih * scale;
+      var dx = (cw - dw) / 2, dy = (ch - dh) / 2;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, dx, dy, dw, dh);
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function mixHex(a, b, t) {
+      var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+      var ar = (pa >> 16) & 255, ag = (pa >> 8) & 255, ab = pa & 255;
+      var br = (pb >> 16) & 255, bg = (pb >> 8) & 255, bb = pb & 255;
+      var r = Math.round(lerp(ar, br, t));
+      var g = Math.round(lerp(ag, bg, t));
+      var b2 = Math.round(lerp(ab, bb, t));
+      return "rgb(" + r + "," + g + "," + b2 + ")";
+    }
+
+    function computeBackground(progressAll) {
+      var p = Math.max(0, Math.min(1, progressAll));
+      if (p < 0.5) return mixHex("#0E3A5C", "#071B30", p / 0.5);
+      return mixHex("#071B30", "#04101C", (p - 0.5) / 0.5);
+    }
+
+    var lastDrawnFrame = -1;
+    var lastDrawnClip = null;
+
+    function tick() {
+      state.smoothProgress = lerp(state.smoothProgress, state.targetProgress, 0.12);
+      state.smoothDepth = lerp(state.smoothDepth, state.depth, 0.14);
+
+      updateActiveChapter();
+
+      if (state.frameIdx !== lastDrawnFrame || state.activeClip !== lastDrawnClip) {
+        drawFrame();
+        lastDrawnFrame = state.frameIdx;
+        lastDrawnClip = state.activeClip;
+      }
+
+      if (depthEl) {
+        var shown = Math.round(state.smoothDepth);
+        depthEl.textContent = String(shown).padStart(4, "0");
+      }
+
+      if (bgTint) {
+        bgTint.style.background = computeBackground(state.targetProgress);
+      }
+
+      var depthP = state.targetProgress;
+      var lumeP = getLumeLocalProgress();
+      var isLume = state.activeClip === "lume";
+
+      if (filmDim) {
+        var dim = Math.min(0.58, Math.max(0, depthP * 0.62));
+        filmDim.style.opacity = String(dim);
+      }
+
+      if (cameraRig) {
+        var descentZoom = lerp(1.0, 1.6, smoothstep(0.12, 1.0, depthP));
+        var finalZoom = isLume ? lerp(0, 0.65, smoothstep(0.15, 1.0, lumeP)) : 0;
+        var scale = descentZoom + finalZoom;
+        var t = performance.now() * 0.0002;
+        var driftX = Math.sin(t) * 10 * Math.min(1, depthP + (isLume ? 1 : 0));
+        var driftY = Math.cos(t * 0.8) * 6 * Math.min(1, depthP + (isLume ? 1 : 0));
+        cameraRig.style.transform = "scale(" + scale.toFixed(4) + ") translate(" + driftX.toFixed(2) + "px, " + driftY.toFixed(2) + "px)";
+      }
+
+      if (hazeEl) {
+        hazeEl.style.opacity = String(lerp(0.08, 0.42, smoothstep(0, 1, depthP)));
+      }
+      if (volumetricEl) {
+        volumetricEl.style.opacity = String(lerp(0.22, 0.1, smoothstep(0, 1, depthP)));
+      }
+      if (dialGlowEl) {
+        var baseGlow = smoothstep(0.55, 1, depthP);
+        var climaxGlow = isLume ? smoothstep(0.5, 1, lumeP) : 0;
+        var glow = clamp01(0.08 + baseGlow * 0.42 + climaxGlow * 0.5);
+        dialGlowEl.style.opacity = String(glow);
+      }
+
+      drawParticles(depthP, lumeP, isLume);
+
+      if (lumeCopyEl) {
+        var fadeIn = lumeP > 0.04;
+        var climax = lumeP > 0.8;
+        lumeCopyEl.classList.toggle("in-view", fadeIn && !climax);
+        lumeCopyEl.classList.toggle("climax-fade", climax);
+      }
+
+      var descP = getDescentLocalProgress();
+      for (var qi = 0; qi < callouts.length; qi++) {
+        var cc = callouts[qi];
+        if (!cc.el) continue;
+        var dist = Math.abs(descP - cc.at);
+        var op = Math.max(0, 1 - Math.max(0, dist - 0.05) / 0.09);
+        cc.el.style.opacity = String(op);
+        cc.el.style.transform = "translateY(" + ((1 - op) * 24) + "px)";
+      }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function updateActiveChapter() {
+      var chapters = ["drop", "descent", "lume"];
+      var active = "drop";
+      var localP = 0;
+      for (var ni = 0; ni < chapters.length; ni++) {
+        var name = chapters[ni];
+        var el = document.querySelector('.chapter[data-chapter="' + name + '"]');
+        if (!el) continue;
+        var rect = el.getBoundingClientRect();
+        var top = rect.top, height = rect.height, vh = window.innerHeight;
+        if (top <= 0 && top + height > vh) {
+          active = name;
+          var scrolled = -top;
+          var scrollable = height - vh;
+          localP = scrollable > 0 ? scrolled / scrollable : 0;
+          break;
+        }
+        if (top > 0 && name === "drop") {
+          active = "drop";
+          localP = 0;
+          break;
+        }
+      }
+      state.activeClip = active;
+      var frame = Math.min(FRAMES_PER_CLIP - 1, Math.max(0, Math.floor(localP * (FRAMES_PER_CLIP - 1))));
+      state.frameIdx = frame;
+
+      var descentProgress = getOverallDescentProgress();
+      state.depth = descentProgress * 3000;
+      state.targetProgress = descentProgress;
+    }
+
+    function getDescentLocalProgress() {
+      var el = document.querySelector('.chapter[data-chapter="descent"]');
+      if (!el) return 0;
+      var rect = el.getBoundingClientRect();
+      var scrolled = -rect.top;
+      var scrollable = rect.height - window.innerHeight;
+      return Math.max(0, Math.min(1, scrollable > 0 ? scrolled / scrollable : 0));
+    }
+
+    function getLumeLocalProgress() {
+      var el = document.querySelector('.chapter[data-chapter="lume"]');
+      if (!el) return 0;
+      var rect = el.getBoundingClientRect();
+      var scrolled = -rect.top;
+      var scrollable = rect.height - window.innerHeight;
+      return Math.max(0, Math.min(1, scrollable > 0 ? scrolled / scrollable : 0));
+    }
+
+    function getOverallDescentProgress() {
+      var drop = document.querySelector('.chapter[data-chapter="drop"]');
+      var desc = document.querySelector('.chapter[data-chapter="descent"]');
+      if (!drop || !desc) return 0;
+      var dropRect = drop.getBoundingClientRect();
+      var descRect = desc.getBoundingClientRect();
+      var vh = window.innerHeight;
+      var p = 0;
+      if (dropRect.top > 0) {
+        p = 0;
+      } else if (dropRect.top + dropRect.height > vh) {
+        var scrolled = -dropRect.top;
+        var scrollable = dropRect.height - vh;
+        p = scrollable > 0 ? (scrolled / scrollable) * 0.2 : 0;
+      } else {
+        if (descRect.top + descRect.height <= vh) {
+          p = 1;
+        } else {
+          var scrolled2 = Math.max(0, -descRect.top);
+          var scrollable2 = descRect.height - vh;
+          var lp = scrollable2 > 0 ? scrolled2 / scrollable2 : 0;
+          p = 0.2 + Math.min(1, Math.max(0, lp)) * 0.8;
+        }
+      }
+      return Math.max(0, Math.min(1, p));
+    }
+
+    function startScrub() {
+      var L = window.Lenis;
+      if (L) {
+        lenisInstance = new L({
+          duration: 1.15,
+          smoothWheel: true,
+          wheelMultiplier: 1,
+          touchMultiplier: 1.5,
+        });
+        var raf = function (time) {
+          lenisInstance.raf(time);
+          requestAnimationFrame(raf);
+        };
+        requestAnimationFrame(raf);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  var prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var isMobile = window.matchMedia("(max-width: 820px)").matches;
+  if (prefersReducedMotion || isMobile) {
+    mountFallback();
+  } else {
+    mountCinematic();
+  }
+})();
+</script>
+</body>
+</html>
